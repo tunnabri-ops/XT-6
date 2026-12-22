@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XT-6 Studio</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --accent: #2563eb; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; max-width: 1100px; margin-inline: auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 20px; opacity: .75; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  input[type=url] { flex: 1; min-width: 260px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; }
+  textarea { width: 100%; min-height: 140px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font-family: ui-monospace, monospace; }
+  button { padding: 10px 18px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
+  button.secondary { background: transparent; color: inherit; border: 1px solid var(--line); }
+  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 18px 0; }
+  .meta div { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-wrap: anywhere; }
+  .meta b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; opacity: .65; margin-bottom: 4px; }
+  pre { border: 1px solid var(--line); border-radius: 8px; padding: 16px; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 200px; }
+  .error { color: #dc2626; }
+  details { margin-top: 14px; }
+</style>
+</head>
+<body>
+<h1>XT-6 Studio</h1>
+<p class="sub">Paste a URL or raw HTML. XT-6 pulls out the readable article as clean Markdown — navigation, ads and boilerplate removed.</p>
+
+<div class="row">
+  <input type="url" id="url" placeholder="https://example.com/article">
+  <button id="fromUrl">Extract URL</button>
+</div>
+<details>
+  <summary>…or paste HTML</summary>
+  <p><textarea id="html" placeholder="&lt;html&gt;…&lt;/html&gt;"></textarea></p>
+  <button id="fromHtml" class="secondary">Extract HTML</button>
+</details>
+
+<div class="meta" id="meta" hidden></div>
+<p class="error" id="error"></p>
+<div class="row" style="justify-content:space-between;align-items:center">
+  <h2 style="font-size:16px">Markdown</h2>
+  <button id="copy" class="secondary">Copy</button>
+</div>
+<pre id="out">Nothing extracted yet.</pre>
+
+<script>
+const $ = (id) => document.getElementById(id);
+async function run(payload) {
+  $('error').textContent = '';
+  $('out').textContent = 'Extracting…';
+  try {
+    const res = await fetch('/api/extract', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Extraction failed');
+    const fields = [
+      ['Title', data.title], ['Author', data.author],
+      ['Published', data.publishedAt], ['Site', data.siteName],
+      ['Words', data.wordCount], ['Reading time', data.readingTimeMinutes + ' min'],
+      ['Links', data.links.length], ['Images', data.images.length],
+    ].filter(([, v]) => v !== '' && v !== undefined);
+    $('meta').hidden = false;
+    $('meta').innerHTML = fields.map(([k, v]) =>
+      '<div><b>' + k + '</b>' + String(v).replace(/[<>&]/g, '') + '</div>').join('');
+    $('out').textContent = (data.title ? '# ' + data.title + '\n\n' : '') + data.markdown;
+  } catch (err) {
+    $('error').textContent = err.message;
+    $('out').textContent = '';
+  }
+}
+$('fromUrl').onclick = () => run({ url: $('url').value.trim() });
+$('fromHtml').onclick = () => run({ html: $('html').value });
+$('copy').onclick = () => navigator.clipboard.writeText($('out').textContent);
+</script>
+</body>
+</html>
