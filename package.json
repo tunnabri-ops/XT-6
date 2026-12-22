@@ -1,0 +1,19 @@
+{
+  "name": "xt6",
+  "version": "1.0.0",
+  "description": "Extract the readable article from any web page as clean Markdown — CLI, library, local studio and MCP server, zero dependencies.",
+  "main": "src/index.js",
+  "bin": {
+    "xt6": "bin/xt6.js",
+    "xt6-mcp": "src/mcp.js"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "studio": "node bin/xt6.js studio"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "keywords": ["readability", "markdown", "extractor", "web-scraping", "mcp", "cli"]
+}
